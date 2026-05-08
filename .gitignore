@@ -1,0 +1,25 @@
+# Java / Maven
+wms-server/target/
+*.class
+*.jar
+*.war
+
+# Node / Frontend
+wms-web/node_modules/
+wms-web/dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / Secrets
+.env
+.env.local
+*.log

@@ -1,0 +1,365 @@
+-- Minimal schema for integration tests (H2 compatible)
+
+CREATE TABLE IF NOT EXISTS sys_user (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  real_name VARCHAR(64),
+  phone VARCHAR(20),
+  email VARCHAR(128),
+  status TINYINT NOT NULL DEFAULT 1,
+  warehouse_id BIGINT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS sys_role (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  role_code VARCHAR(64) NOT NULL,
+  role_name VARCHAR(64) NOT NULL,
+  status TINYINT NOT NULL DEFAULT 1,
+  remark VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS sys_user_role (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sys_menu (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  parent_id BIGINT NOT NULL DEFAULT 0,
+  menu_name VARCHAR(64) NOT NULL,
+  menu_type TINYINT NOT NULL,
+  path VARCHAR(255),
+  component VARCHAR(255),
+  permission VARCHAR(128),
+  icon VARCHAR(64),
+  sort INT NOT NULL DEFAULT 0,
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS sys_role_menu (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  role_id BIGINT NOT NULL,
+  menu_id BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS warehouse (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  warehouse_code VARCHAR(32) NOT NULL,
+  warehouse_name VARCHAR(128) NOT NULL,
+  warehouse_type VARCHAR(32),
+  address VARCHAR(255),
+  contact VARCHAR(64),
+  phone VARCHAR(20),
+  status TINYINT NOT NULL DEFAULT 1,
+  remark VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_zone (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  warehouse_id BIGINT NOT NULL,
+  zone_code VARCHAR(32) NOT NULL,
+  zone_name VARCHAR(128) NOT NULL,
+  zone_type VARCHAR(32),
+  temperature_layer VARCHAR(32),
+  status TINYINT NOT NULL DEFAULT 1,
+  remark VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS warehouse_location (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  warehouse_id BIGINT NOT NULL,
+  zone_id BIGINT NOT NULL,
+  location_code VARCHAR(32) NOT NULL,
+  location_type VARCHAR(32),
+  capacity_qty DECIMAL(12,2),
+  capacity_volume DECIMAL(12,4),
+  capacity_weight DECIMAL(12,4),
+  is_mix_sku_allowed TINYINT NOT NULL DEFAULT 0,
+  is_mix_batch_allowed TINYINT NOT NULL DEFAULT 0,
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS owner (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  owner_code VARCHAR(32) NOT NULL,
+  owner_name VARCHAR(128) NOT NULL,
+  contact VARCHAR(64),
+  phone VARCHAR(20),
+  address VARCHAR(255),
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS supplier (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  supplier_code VARCHAR(32) NOT NULL,
+  supplier_name VARCHAR(128) NOT NULL,
+  contact VARCHAR(64),
+  phone VARCHAR(20),
+  address VARCHAR(255),
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS customer (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  customer_code VARCHAR(32) NOT NULL,
+  customer_name VARCHAR(128) NOT NULL,
+  contact VARCHAR(64),
+  phone VARCHAR(20),
+  address VARCHAR(255),
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS sku (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  sku_code VARCHAR(64) NOT NULL,
+  sku_name VARCHAR(255) NOT NULL,
+  category VARCHAR(64),
+  spec VARCHAR(128),
+  unit VARCHAR(16),
+  weight DECIMAL(12,4),
+  volume DECIMAL(12,6),
+  shelf_life_days INT,
+  batch_rule VARCHAR(32),
+  serial_rule VARCHAR(32),
+  barcode VARCHAR(64),
+  status TINYINT NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS inbound_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(32) NOT NULL,
+  biz_type VARCHAR(32) NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  owner_id BIGINT,
+  supplier_id BIGINT,
+  expected_arrival_date DATE,
+  status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+  remark VARCHAR(500),
+  created_by BIGINT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS inbound_order_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  expected_qty DECIMAL(12,2) NOT NULL,
+  received_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  putaway_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  batch_no VARCHAR(64),
+  production_date DATE,
+  expiry_date DATE,
+  status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS receive_record (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  order_item_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  qty DECIMAL(12,2) NOT NULL,
+  batch_no VARCHAR(64),
+  serial_no VARCHAR(128),
+  production_date DATE,
+  expiry_date DATE,
+  operator_id BIGINT,
+  receive_time TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS putaway_task (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  order_item_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  qty DECIMAL(12,2) NOT NULL,
+  from_location_id BIGINT,
+  to_location_id BIGINT,
+  batch_no VARCHAR(64),
+  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  operator_id BIGINT,
+  completed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS outbound_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(32) NOT NULL,
+  biz_type VARCHAR(32) NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  owner_id BIGINT,
+  customer_id BIGINT,
+  status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+  remark VARCHAR(500),
+  created_by BIGINT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS outbound_order_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  required_qty DECIMAL(12,2) NOT NULL,
+  allocated_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  picked_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  batch_no VARCHAR(64),
+  status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pick_task (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  order_item_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  location_id BIGINT NOT NULL,
+  batch_no VARCHAR(64),
+  required_qty DECIMAL(12,2) NOT NULL,
+  picked_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  operator_id BIGINT,
+  completed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventory (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  warehouse_id BIGINT NOT NULL,
+  owner_id BIGINT,
+  sku_id BIGINT NOT NULL,
+  location_id BIGINT NOT NULL,
+  batch_no VARCHAR(64),
+  serial_no VARCHAR(128),
+  stock_status VARCHAR(32) NOT NULL DEFAULT 'QUALIFIED',
+  qty_on_hand DECIMAL(12,2) NOT NULL DEFAULT 0,
+  qty_available DECIMAL(12,2) NOT NULL DEFAULT 0,
+  qty_locked DECIMAL(12,2) NOT NULL DEFAULT 0,
+  qty_in_transit DECIMAL(12,2) NOT NULL DEFAULT 0,
+  production_date DATE,
+  expiry_date DATE,
+  version INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventory_transaction (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  biz_type VARCHAR(32) NOT NULL,
+  biz_no VARCHAR(64),
+  warehouse_id BIGINT NOT NULL,
+  owner_id BIGINT,
+  sku_id BIGINT NOT NULL,
+  location_id BIGINT,
+  batch_no VARCHAR(64),
+  serial_no VARCHAR(128),
+  change_qty DECIMAL(12,2) NOT NULL,
+  before_qty DECIMAL(12,2) NOT NULL,
+  after_qty DECIMAL(12,2) NOT NULL,
+  operator_id BIGINT,
+  operate_time TIMESTAMP NOT NULL,
+  remark VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventory_lock (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  inventory_id BIGINT NOT NULL,
+  biz_type VARCHAR(32) NOT NULL,
+  biz_no VARCHAR(64) NOT NULL,
+  locked_qty DECIMAL(12,2) NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'LOCKED',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS stocktake_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_no VARCHAR(32) NOT NULL,
+  warehouse_id BIGINT NOT NULL,
+  stocktake_type VARCHAR(32) NOT NULL,
+  stocktake_method VARCHAR(32) NOT NULL DEFAULT 'BLIND',
+  status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+  remark VARCHAR(500),
+  created_by BIGINT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS stocktake_order_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  location_id BIGINT NOT NULL,
+  sku_id BIGINT NOT NULL,
+  batch_no VARCHAR(64),
+  system_qty DECIMAL(12,2) NOT NULL DEFAULT 0,
+  actual_qty DECIMAL(12,2),
+  diff_qty DECIMAL(12,2),
+  diff_reason VARCHAR(255),
+  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sys_operation_log (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  module VARCHAR(64),
+  operation VARCHAR(128),
+  method VARCHAR(255),
+  params TEXT,
+  result TEXT,
+  operator_id BIGINT,
+  operator_name VARCHAR(64),
+  ip VARCHAR(64),
+  operate_time TIMESTAMP
+);
+
+-- Seed data
+INSERT INTO sys_user (username, password, real_name, status) VALUES
+('admin', '$2b$10$ZdMdjvpvrUok./kZ8vCq2.OK6Ihov.aaSUcOE1aRwMCnkFCikO7ZC', 'System Admin', 1);
+
+INSERT INTO sys_role (role_code, role_name, status) VALUES
+('ADMIN', 'System Administrator', 1);
+
+INSERT INTO sys_user_role (user_id, role_id) VALUES (1, 1);
