@@ -2,7 +2,7 @@ package com.wms.modules.inbound.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.exception.BusinessException;
+import com.wms.shared.exception.BusinessException;
 import com.wms.modules.inbound.mapper.InboundOrderItemMapper;
 import com.wms.modules.inbound.mapper.InboundOrderMapper;
 import com.wms.modules.inbound.mapper.PutawayTaskMapper;
@@ -36,6 +36,11 @@ public class PutawayTaskServiceImpl implements PutawayTaskService {
     }
 
     @Override
+    public void createTask(PutawayTask task) {
+        putawayTaskMapper.insert(task);
+    }
+
+    @Override
     @Transactional
     public void confirmPutaway(Long taskId, Long toLocationId, Long operatorId) {
         PutawayTask task = putawayTaskMapper.selectById(taskId);
@@ -55,7 +60,17 @@ public class PutawayTaskServiceImpl implements PutawayTaskService {
         putawayTaskMapper.updateById(task);
 
         // Update inbound_order_item putawayQty
-        InboundOrderItem item = inboundOrderItemMapper.selectById(task.getOrderItemId());
+        InboundOrderItem item = null;
+        if (task.getOrderItemId() != null) {
+            item = inboundOrderItemMapper.selectById(task.getOrderItemId());
+        } else if (task.getOrderId() != null && task.getSkuId() != null) {
+            item = inboundOrderItemMapper.selectOne(
+                    new LambdaQueryWrapper<InboundOrderItem>()
+                            .eq(InboundOrderItem::getOrderId, task.getOrderId())
+                            .eq(InboundOrderItem::getSkuId, task.getSkuId())
+                            .last("LIMIT 1")
+            );
+        }
         if (item != null) {
             item.setPutawayQty(item.getPutawayQty().add(task.getQty()));
             item.setUpdatedAt(LocalDateTime.now());

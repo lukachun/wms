@@ -7,5 +7,7 @@ public interface PutawayTaskService {
 
     Page<PutawayTask> listTasks(Page<PutawayTask> page, String status);
 
+    void createTask(PutawayTask task);
+
     void confirmPutaway(Long taskId, Long toLocationId, Long operatorId);
 }

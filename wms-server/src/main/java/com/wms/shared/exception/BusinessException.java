@@ -1,4 +1,4 @@
-package com.wms.common.exception;
+package com.wms.shared.exception;
 
 public class BusinessException extends RuntimeException {
     private final Integer code;

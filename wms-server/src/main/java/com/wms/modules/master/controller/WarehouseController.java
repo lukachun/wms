@@ -1,7 +1,7 @@
 package com.wms.modules.master.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.master.model.entity.Warehouse;
 import com.wms.modules.master.service.WarehouseService;
 import lombok.RequiredArgsConstructor;

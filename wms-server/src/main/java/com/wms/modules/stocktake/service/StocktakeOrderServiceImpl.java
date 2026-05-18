@@ -1,7 +1,7 @@
 package com.wms.modules.stocktake.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.wms.common.exception.BusinessException;
+import com.wms.shared.exception.BusinessException;
 import com.wms.modules.inventory.mapper.InventoryMapper;
 import com.wms.modules.inventory.model.entity.Inventory;
 import com.wms.modules.inventory.service.InventoryService;

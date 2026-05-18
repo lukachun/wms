@@ -1,7 +1,9 @@
 package com.wms.modules.stocktake;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wms.modules.auth.service.JwtService;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 import java.util.Map;
@@ -41,21 +44,45 @@ class StocktakeControllerTest {
     }
 
     @Test
-    void create_stocktake_order_success() throws Exception {
-        Map<String, Object> order = Map.of(
-            "warehouseId", 1,
-            "stocktakeType", "PARTIAL",
-            "stocktakeMethod", "BLIND",
-            "remark", "Test stocktake",
-            "locationIds", List.of(1, 2)
-        );
-
-        mockMvc.perform(post("/api/stocktakes")
+    void create_stocktake_order_then_verify_persisted() throws Exception {
+        MvcResult createResult = mockMvc.perform(post("/api/stocktakes")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(order)))
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "warehouseId", 1,
+                    "stocktakeType", "PARTIAL",
+                    "stocktakeMethod", "BLIND",
+                    "remark", "Persist test stocktake",
+                    "locationIds", List.of(1, 2)
+                ))))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").value(200));
+            .andExpect(jsonPath("$.code").value(200))
+            .andExpect(jsonPath("$.data.orderNo").exists())
+            .andReturn();
+
+        JsonNode createData = objectMapper.readTree(createResult.getResponse().getContentAsString())
+            .at("/data");
+        String orderNo = createData.get("orderNo").asText();
+        Assertions.assertTrue(orderNo.startsWith("ST"), "Stocktake order no should start with ST");
+
+        MvcResult listResult = mockMvc.perform(get("/api/stocktakes")
+                .header("Authorization", "Bearer " + token)
+                .param("status", "CREATED"))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode records = objectMapper.readTree(listResult.getResponse().getContentAsString())
+            .at("/data/records");
+        boolean found = false;
+        for (int i = 0; i < records.size(); i++) {
+            if (orderNo.equals(records.get(i).get("orderNo").asText())) {
+                Assertions.assertEquals("CREATED", records.get(i).get("status").asText());
+                Assertions.assertEquals("PARTIAL", records.get(i).get("stocktakeType").asText());
+                found = true;
+                break;
+            }
+        }
+        Assertions.assertTrue(found, "Created stocktake order should be found in list");
     }
 
     @Test
@@ -73,7 +100,7 @@ class StocktakeControllerTest {
         mockMvc.perform(post("/api/stocktakes/9999/review")
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").isNumber());
+            .andExpect(jsonPath("$.code").value(404));
     }
 
     @Test
@@ -81,7 +108,7 @@ class StocktakeControllerTest {
         mockMvc.perform(post("/api/stocktakes/9999/adjust")
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").isNumber());
+            .andExpect(jsonPath("$.code").value(404));
     }
 
     @Test

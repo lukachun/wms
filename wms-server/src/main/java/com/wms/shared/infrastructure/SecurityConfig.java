@@ -1,4 +1,4 @@
-package com.wms.config;
+package com.wms.shared.infrastructure;
 
 import com.wms.modules.auth.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;

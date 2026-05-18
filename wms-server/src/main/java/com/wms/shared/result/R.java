@@ -1,4 +1,4 @@
-package com.wms.common.result;
+package com.wms.shared.result;
 
 import lombok.Data;
 

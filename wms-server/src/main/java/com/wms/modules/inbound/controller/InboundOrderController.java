@@ -1,7 +1,7 @@
 package com.wms.modules.inbound.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.inbound.model.entity.InboundOrder;
 import com.wms.modules.inbound.model.entity.InboundOrderItem;
 import com.wms.modules.inbound.model.vo.InboundOrderDetailVO;

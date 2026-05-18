@@ -1,5 +1,6 @@
 package com.wms.modules.master;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wms.modules.auth.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,107 +41,137 @@ class WarehouseControllerTest {
     }
 
     @Test
-    void create_warehouse_success() throws Exception {
-        Map<String, Object> warehouse = Map.of(
-            "warehouseCode", "WH001",
-            "warehouseName", "Main Warehouse",
-            "warehouseType", "NORMAL",
-            "address", "Shanghai",
-            "contact", "John",
-            "phone", "13800000001"
-        );
-
-        mockMvc.perform(post("/api/warehouses")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(warehouse)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").value(200));
-    }
-
-    @Test
-    void list_warehouses_with_pagination() throws Exception {
-        // Create a warehouse first
+    void create_warehouse_then_verify_persisted() throws Exception {
         mockMvc.perform(post("/api/warehouses")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
-                    "warehouseCode", "WH002",
-                    "warehouseName", "Test Warehouse"
+                    "warehouseCode", "WH-PERSIST-01",
+                    "warehouseName", "Persist Test Warehouse",
+                    "warehouseType", "NORMAL",
+                    "address", "Shanghai",
+                    "contact", "John",
+                    "phone", "13800000001"
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+
+        MvcResult listResult = mockMvc.perform(get("/api/warehouses")
+                .header("Authorization", "Bearer " + token)
+                .param("warehouseCode", "WH-PERSIST-01"))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        JsonNode records = objectMapper.readTree(listResult.getResponse().getContentAsString())
+            .at("/data/records");
+        boolean found = false;
+        for (int i = 0; i < records.size(); i++) {
+            if ("WH-PERSIST-01".equals(records.get(i).get("warehouseCode").asText())) {
+                assertEquals("Persist Test Warehouse", records.get(i).get("warehouseName").asText());
+                assertEquals("NORMAL", records.get(i).get("warehouseType").asText());
+                found = true;
+                break;
+            }
+        }
+        assertTrue(found, "Created warehouse should be found in list query");
+    }
+
+    @Test
+    void list_warehouses_with_pagination() throws Exception {
+        mockMvc.perform(post("/api/warehouses")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "warehouseCode", "WH-PAGE-01",
+                    "warehouseName", "Page Test Warehouse"
                 ))))
             .andExpect(status().isOk());
 
-        // List with pagination
         mockMvc.perform(get("/api/warehouses")
                 .header("Authorization", "Bearer " + token)
                 .param("page", "1")
                 .param("size", "10"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200))
-            .andExpect(jsonPath("$.data").exists());
+            .andExpect(jsonPath("$.data.records").isArray());
     }
 
     @Test
-    void get_warehouse_by_id() throws Exception {
-        // Create
-        MvcResult createResult = mockMvc.perform(post("/api/warehouses")
+    void update_warehouse_then_verify_updated() throws Exception {
+        mockMvc.perform(post("/api/warehouses")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
-                    "warehouseCode", "WH003",
-                    "warehouseName", "Get Test Warehouse"
+                    "warehouseCode", "WH-UPD-01",
+                    "warehouseName", "Before Update"
                 ))))
-            .andExpect(status().isOk())
+            .andExpect(status().isOk());
+
+        MvcResult listResult = mockMvc.perform(get("/api/warehouses")
+                .header("Authorization", "Bearer " + token)
+                .param("warehouseCode", "WH-UPD-01"))
             .andReturn();
 
-        // Get by id
-        mockMvc.perform(get("/api/warehouses/1")
-                .header("Authorization", "Bearer " + token))
+        JsonNode records = objectMapper.readTree(listResult.getResponse().getContentAsString())
+            .at("/data/records");
+        long id = records.get(0).get("id").asLong();
+
+        mockMvc.perform(put("/api/warehouses/" + id)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "warehouseName", "After Update"
+                ))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/api/warehouses/" + id)
+                .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.warehouseName").value("After Update"));
     }
 
     @Test
-    void update_warehouse() throws Exception {
-        // Create first
+    void delete_warehouse_then_verify_gone() throws Exception {
         mockMvc.perform(post("/api/warehouses")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of(
-                    "warehouseCode", "WH004",
-                    "warehouseName", "Update Test"
+                    "warehouseCode", "WH-DEL-01",
+                    "warehouseName", "To Delete"
                 ))))
             .andExpect(status().isOk());
 
-        // Update
-        mockMvc.perform(put("/api/warehouses/1")
+        MvcResult listResult = mockMvc.perform(get("/api/warehouses")
                 .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of(
-                    "id", 1,
-                    "warehouseName", "Updated Name"
-                ))))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.code").value(200));
-    }
+                .param("warehouseCode", "WH-DEL-01"))
+            .andReturn();
 
-    @Test
-    void delete_warehouse() throws Exception {
-        // Create
-        mockMvc.perform(post("/api/warehouses")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of(
-                    "warehouseCode", "WH005",
-                    "warehouseName", "Delete Test"
-                ))))
-            .andExpect(status().isOk());
+        JsonNode records = objectMapper.readTree(listResult.getResponse().getContentAsString())
+            .at("/data/records");
+        long id = records.get(0).get("id").asLong();
 
-        // Delete
-        mockMvc.perform(delete("/api/warehouses/1")
+        mockMvc.perform(delete("/api/warehouses/" + id)
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200));
+
+        // Logical delete: getById still returns the record but list with filter shouldn't
+        MvcResult afterDelete = mockMvc.perform(get("/api/warehouses")
+                .header("Authorization", "Bearer " + token)
+                .param("warehouseCode", "WH-DEL-01"))
+            .andReturn();
+
+        JsonNode afterRecords = objectMapper.readTree(afterDelete.getResponse().getContentAsString())
+            .at("/data/records");
+        boolean found = false;
+        for (int i = 0; i < afterRecords.size(); i++) {
+            if ("WH-DEL-01".equals(afterRecords.get(i).get("warehouseCode").asText())) {
+                found = true;
+                break;
+            }
+        }
+        assertFalse(found, "Deleted warehouse should not appear in list query");
     }
 
     @Test
@@ -152,5 +183,17 @@ class WarehouseControllerTest {
                     "warehouseName", "No Auth"
                 ))))
             .andExpect(status().isForbidden());
+    }
+
+    private static void assertEquals(String expected, String actual) {
+        org.junit.jupiter.api.Assertions.assertEquals(expected, actual);
+    }
+
+    private static void assertTrue(boolean condition, String message) {
+        org.junit.jupiter.api.Assertions.assertTrue(condition, message);
+    }
+
+    private static void assertFalse(boolean condition, String message) {
+        org.junit.jupiter.api.Assertions.assertFalse(condition, message);
     }
 }

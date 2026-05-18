@@ -2,7 +2,7 @@ package com.wms.modules.outbound.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.outbound.mapper.OutboundOrderMapper;
 import com.wms.modules.outbound.model.entity.OutboundOrder;
 import com.wms.modules.outbound.model.entity.OutboundOrderItem;

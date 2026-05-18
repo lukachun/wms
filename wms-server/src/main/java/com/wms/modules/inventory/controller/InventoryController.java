@@ -2,7 +2,7 @@ package com.wms.modules.inventory.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.inventory.mapper.InventoryMapper;
 import com.wms.modules.inventory.mapper.InventoryTransactionMapper;
 import com.wms.modules.inventory.model.entity.Inventory;
@@ -38,8 +38,8 @@ public class InventoryController {
         wrapper.eq(warehouseId != null, Inventory::getWarehouseId, warehouseId)
                 .eq(skuId != null, Inventory::getSkuId, skuId)
                 .eq(locationId != null, Inventory::getLocationId, locationId)
-                .eq(batchNo != null, Inventory::getBatchNo, batchNo)
-                .eq(stockStatus != null, Inventory::getStockStatus, stockStatus)
+                .eq(batchNo != null && !batchNo.isEmpty(), Inventory::getBatchNo, batchNo)
+                .eq(stockStatus != null && !stockStatus.isEmpty(), Inventory::getStockStatus, stockStatus)
                 .orderByDesc(Inventory::getUpdatedAt);
 
         Page<Inventory> result = inventoryMapper.selectPage(pageParam, wrapper);

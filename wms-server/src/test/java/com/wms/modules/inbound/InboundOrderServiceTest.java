@@ -1,6 +1,6 @@
 package com.wms.modules.inbound;
 
-import com.wms.common.exception.BusinessException;
+import com.wms.shared.exception.BusinessException;
 import com.wms.modules.inbound.mapper.InboundOrderItemMapper;
 import com.wms.modules.inbound.mapper.InboundOrderMapper;
 import com.wms.modules.inbound.mapper.PutawayTaskMapper;

@@ -1,6 +1,6 @@
 package com.wms.modules.auth.controller;
 
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.auth.service.AuthService;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

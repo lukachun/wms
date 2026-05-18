@@ -1,10 +1,12 @@
-package com.wms.common.exception;
+package com.wms.shared.exception;
 
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -23,7 +25,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public R<Void> handleGeneric(Exception ex) {
-        ex.printStackTrace();
+        log.error("Unhandled exception", ex);
         String message = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
         return R.fail(500, message);
     }

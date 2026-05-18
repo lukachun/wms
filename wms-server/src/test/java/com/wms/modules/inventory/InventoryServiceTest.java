@@ -1,6 +1,6 @@
 package com.wms.modules.inventory;
 
-import com.wms.common.exception.BusinessException;
+import com.wms.shared.exception.BusinessException;
 import com.wms.modules.inventory.mapper.InventoryLockMapper;
 import com.wms.modules.inventory.mapper.InventoryMapper;
 import com.wms.modules.inventory.mapper.InventoryTransactionMapper;

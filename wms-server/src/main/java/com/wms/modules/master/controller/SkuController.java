@@ -1,7 +1,7 @@
 package com.wms.modules.master.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wms.common.result.R;
+import com.wms.shared.result.R;
 import com.wms.modules.master.model.entity.Sku;
 import com.wms.modules.master.service.SkuService;
 import lombok.RequiredArgsConstructor;

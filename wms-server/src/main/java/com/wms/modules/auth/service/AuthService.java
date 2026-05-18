@@ -1,7 +1,7 @@
 package com.wms.modules.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.wms.common.exception.BusinessException;
+import com.wms.shared.exception.BusinessException;
 import com.wms.modules.system.mapper.SysUserMapper;
 import com.wms.modules.system.model.entity.SysUser;
 import lombok.RequiredArgsConstructor;
