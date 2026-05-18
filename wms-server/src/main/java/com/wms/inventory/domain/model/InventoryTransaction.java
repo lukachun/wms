@@ -57,5 +57,5 @@ public class InventoryTransaction {
     public LocalDateTime getOperateTime() { return operateTime; }
     public String getRemark() { return remark; }
 
-    void setId(Long id) { this.id = id; }
+    public void setId(Long id) { this.id = id; }
 }

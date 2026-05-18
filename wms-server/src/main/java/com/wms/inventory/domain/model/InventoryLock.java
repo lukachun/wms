@@ -11,7 +11,7 @@ public class InventoryLock {
 
     private InventoryLock() {}
 
-    static InventoryLock create(Long inventoryId, Quantity qty, String bizType, String bizNo) {
+    public static InventoryLock create(Long inventoryId, Quantity qty, String bizType, String bizNo) {
         InventoryLock lock = new InventoryLock();
         lock.inventoryId = inventoryId;
         lock.bizType = bizType;
@@ -31,9 +31,9 @@ public class InventoryLock {
     public Quantity getLockedQty() { return lockedQty; }
     public LockStatus getStatus() { return status; }
 
-    void setId(Long id) { this.id = id; }
+    public void setId(Long id) { this.id = id; }
 
-    static InventoryLock reconstitute(Long id, Long inventoryId, String bizType, String bizNo,
+    public static InventoryLock reconstitute(Long id, Long inventoryId, String bizType, String bizNo,
                                       Quantity lockedQty, LockStatus status) {
         InventoryLock lock = new InventoryLock();
         lock.id = id;

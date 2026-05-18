@@ -97,11 +97,11 @@ public class Inventory {
     public Quantity getQtyFrozen() { return qtyFrozen; }
     public Integer getVersion() { return version; }
 
-    // Package-private: used only by repository for reconstitution
-    void setId(Long id) { this.id = id; }
-    void setVersion(Integer version) { this.version = version; }
+    // Public: used by repository for reconstitution from persistence
+    public void setId(Long id) { this.id = id; }
+    public void setVersion(Integer version) { this.version = version; }
 
-    static Inventory reconstitute(Long id, Long warehouseId, Long ownerId, Long skuId,
+    public static Inventory reconstitute(Long id, Long warehouseId, Long ownerId, Long skuId,
                                   Long locationId, String batchNo, StockStatus stockStatus,
                                   Quantity qtyOnHand, Quantity qtyAvailable,
                                   Quantity qtyLocked, Quantity qtyFrozen, Integer version) {
