@@ -122,7 +122,7 @@ class InventoryApplicationServiceTest {
         service.freezeStock(new FreezeStockCommand(1L, new BigDecimal("20"), "FREEZE", "test"));
 
         assertEquals(Quantity.of(80), inv.getQtyAvailable());
-        assertEquals(Quantity.of(20), inv.getQtyFrozen());
+        assertEquals(Quantity.of(20), inv.getQtyLocked());
     }
 
     // ======== adjustStock tests ========

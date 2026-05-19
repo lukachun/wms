@@ -65,11 +65,11 @@ public class Inventory {
                 "Insufficient available stock to freeze: need " + qty.value() + ", have " + qtyAvailable.value());
         }
         this.qtyAvailable = this.qtyAvailable.subtract(qty);
-        this.qtyFrozen = this.qtyFrozen.add(qty);
+        this.qtyLocked = this.qtyLocked.add(qty);
     }
 
     public void unfreeze(Quantity qty) {
-        this.qtyFrozen = this.qtyFrozen.subtract(qty);
+        this.qtyLocked = this.qtyLocked.subtract(qty);
         this.qtyAvailable = this.qtyAvailable.add(qty);
     }
 

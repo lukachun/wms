@@ -54,10 +54,10 @@ class InventoryTest {
     }
 
     @Test
-    void freeze_decreases_available_increases_frozen() {
+    void freeze_decreases_available_increases_locked() {
         inventory.freeze(Quantity.of(20));
         assertEquals(Quantity.of(80), inventory.getQtyAvailable());
-        assertEquals(Quantity.of(20), inventory.getQtyFrozen());
+        assertEquals(Quantity.of(20), inventory.getQtyLocked());
     }
 
     @Test
@@ -67,11 +67,11 @@ class InventoryTest {
     }
 
     @Test
-    void unfreeze_moves_frozen_back_to_available() {
+    void unfreeze_moves_locked_back_to_available() {
         inventory.freeze(Quantity.of(20));
         inventory.unfreeze(Quantity.of(20));
         assertEquals(Quantity.of(100), inventory.getQtyAvailable());
-        assertEquals(Quantity.ZERO, inventory.getQtyFrozen());
+        assertEquals(Quantity.ZERO, inventory.getQtyLocked());
     }
 
     @Test
