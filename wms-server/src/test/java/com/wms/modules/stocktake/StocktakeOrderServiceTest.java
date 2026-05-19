@@ -1,9 +1,9 @@
 package com.wms.modules.stocktake;
 
 import com.wms.shared.exception.BusinessException;
-import com.wms.modules.inventory.mapper.InventoryMapper;
-import com.wms.modules.inventory.model.entity.Inventory;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.AdjustStockCommand;
+import com.wms.inventory.application.dto.InventoryView;
 import com.wms.modules.stocktake.mapper.StocktakeOrderItemMapper;
 import com.wms.modules.stocktake.mapper.StocktakeOrderMapper;
 import com.wms.modules.stocktake.model.dto.CountItemDTO;
@@ -36,17 +36,14 @@ class StocktakeOrderServiceTest {
     private StocktakeOrderItemMapper stocktakeOrderItemMapper;
 
     @Mock
-    private InventoryMapper inventoryMapper;
-
-    @Mock
-    private InventoryService inventoryService;
+    private InventoryApplicationService inventoryAppService;
 
     @InjectMocks
     private StocktakeOrderServiceImpl stocktakeOrderService;
 
     private StocktakeOrder order;
     private StocktakeOrderItem item;
-    private Inventory inventory;
+    private InventoryView inventoryView;
 
     @BeforeEach
     void setUp() {
@@ -65,13 +62,8 @@ class StocktakeOrderServiceTest {
         item.setSystemQty(new BigDecimal("100"));
         item.setStatus("CREATED");
 
-        inventory = new Inventory();
-        inventory.setId(1L);
-        inventory.setWarehouseId(1L);
-        inventory.setSkuId(100L);
-        inventory.setLocationId(10L);
-        inventory.setBatchNo("B001");
-        inventory.setQtyOnHand(new BigDecimal("100"));
+        inventoryView = new InventoryView(1L, 1L, 1L, 100L, 10L, "B001", "QUALIFIED",
+                new BigDecimal("100"), new BigDecimal("100"), BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     // ======== createOrder tests ========
@@ -87,7 +79,7 @@ class StocktakeOrderServiceTest {
             o.setId(1L);
             return 1;
         });
-        when(inventoryMapper.selectList(any())).thenReturn(List.of(inventory));
+        when(inventoryAppService.findByWarehouseAndLocation(1L, 10L)).thenReturn(List.of(inventoryView));
         when(stocktakeOrderItemMapper.insert(any())).thenReturn(1);
 
         StocktakeOrder result = stocktakeOrderService.createOrder(newOrder, List.of(10L));
@@ -114,7 +106,7 @@ class StocktakeOrderServiceTest {
             o.setId(1L);
             return 1;
         });
-        when(inventoryMapper.selectList(any())).thenReturn(List.of());
+        when(inventoryAppService.findByWarehouseAndLocation(1L, 10L)).thenReturn(List.of());
 
         stocktakeOrderService.createOrder(newOrder, List.of(10L));
 
@@ -239,12 +231,15 @@ class StocktakeOrderServiceTest {
 
         when(stocktakeOrderMapper.selectById(1L)).thenReturn(order);
         when(stocktakeOrderItemMapper.selectList(any())).thenReturn(List.of(item));
-        when(inventoryMapper.selectOne(any())).thenReturn(inventory);
+        when(inventoryAppService.findByWarehouseSkuLocationBatch(1L, 100L, 10L, "B001")).thenReturn(inventoryView);
         when(stocktakeOrderMapper.updateById(any())).thenReturn(1);
 
         stocktakeOrderService.adjustInventory(1L, 1L);
 
-        verify(inventoryService).adjustStock(eq(1L), eq(new BigDecimal("-5")), any(), eq(1L));
+        ArgumentCaptor<AdjustStockCommand> captor = ArgumentCaptor.forClass(AdjustStockCommand.class);
+        verify(inventoryAppService).adjustStock(captor.capture());
+        assertEquals(1L, captor.getValue().inventoryId());
+        assertEquals(new BigDecimal("-5"), captor.getValue().adjustQty());
         assertEquals("COMPLETED", order.getStatus());
     }
 
@@ -259,7 +254,7 @@ class StocktakeOrderServiceTest {
 
         stocktakeOrderService.adjustInventory(1L, 1L);
 
-        verify(inventoryService, never()).adjustStock(any(), any(), any(), any());
+        verify(inventoryAppService, never()).adjustStock(any());
         assertEquals("COMPLETED", order.getStatus());
     }
 
@@ -274,7 +269,7 @@ class StocktakeOrderServiceTest {
 
         stocktakeOrderService.adjustInventory(1L, 1L);
 
-        verify(inventoryService, never()).adjustStock(any(), any(), any(), any());
+        verify(inventoryAppService, never()).adjustStock(any());
     }
 
     @Test

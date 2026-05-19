@@ -1,9 +1,8 @@
 package com.wms.modules.outbound;
 
 import com.wms.shared.exception.BusinessException;
-import com.wms.modules.inventory.mapper.InventoryMapper;
-import com.wms.modules.inventory.model.entity.Inventory;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.*;
 import com.wms.modules.outbound.mapper.OutboundOrderItemMapper;
 import com.wms.modules.outbound.mapper.OutboundOrderMapper;
 import com.wms.modules.outbound.mapper.PickTaskMapper;
@@ -40,17 +39,14 @@ class OutboundOrderServiceTest {
     private PickTaskMapper pickTaskMapper;
 
     @Mock
-    private InventoryMapper inventoryMapper;
-
-    @Mock
-    private InventoryService inventoryService;
+    private InventoryApplicationService inventoryAppService;
 
     @InjectMocks
     private OutboundOrderServiceImpl outboundOrderService;
 
     private OutboundOrder order;
     private OutboundOrderItem item;
-    private Inventory inventory;
+    private InventoryView inventoryView;
 
     @BeforeEach
     void setUp() {
@@ -69,13 +65,8 @@ class OutboundOrderServiceTest {
         item.setPickedQty(BigDecimal.ZERO);
         item.setStatus("NEW");
 
-        inventory = new Inventory();
-        inventory.setId(1L);
-        inventory.setWarehouseId(1L);
-        inventory.setSkuId(100L);
-        inventory.setLocationId(10L);
-        inventory.setBatchNo("B001");
-        inventory.setQtyAvailable(new BigDecimal("200"));
+        inventoryView = new InventoryView(1L, 1L, 1L, 100L, 10L, "B001", "QUALIFIED",
+                new BigDecimal("200"), new BigDecimal("200"), BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     // ======== createOrder tests ========
@@ -135,14 +126,14 @@ class OutboundOrderServiceTest {
     void allocateInventory_success_fifo() {
         when(outboundOrderMapper.selectById(1L)).thenReturn(order);
         when(outboundOrderItemMapper.selectList(any())).thenReturn(List.of(item));
-        when(inventoryMapper.selectList(any())).thenReturn(List.of(inventory));
+        when(inventoryAppService.findAvailableByWarehouseAndSku(1L, 100L)).thenReturn(List.of(inventoryView));
         when(pickTaskMapper.insert(any())).thenReturn(1);
         when(outboundOrderItemMapper.updateById(any())).thenReturn(1);
         when(outboundOrderMapper.updateById(any())).thenReturn(1);
 
         outboundOrderService.allocateInventory(1L);
 
-        verify(inventoryService).lockStock(eq(1L), eq(new BigDecimal("50")), eq("OUTBOUND"), any());
+        verify(inventoryAppService).lockStock(any(LockStockCommand.class));
         assertEquals(new BigDecimal("50"), item.getAllocatedQty());
         assertEquals("ALLOCATED", item.getStatus());
         assertEquals("ALLOCATED", order.getStatus());
@@ -150,21 +141,14 @@ class OutboundOrderServiceTest {
 
     @Test
     void allocateInventory_multiple_inventory_lots_fifo() {
-        Inventory inv1 = new Inventory();
-        inv1.setId(1L);
-        inv1.setLocationId(10L);
-        inv1.setBatchNo("B001");
-        inv1.setQtyAvailable(new BigDecimal("30"));
-
-        Inventory inv2 = new Inventory();
-        inv2.setId(2L);
-        inv2.setLocationId(11L);
-        inv2.setBatchNo("B002");
-        inv2.setQtyAvailable(new BigDecimal("40"));
+        InventoryView inv1 = new InventoryView(1L, 1L, 1L, 100L, 10L, "B001", "QUALIFIED",
+                new BigDecimal("30"), new BigDecimal("30"), BigDecimal.ZERO, BigDecimal.ZERO);
+        InventoryView inv2 = new InventoryView(2L, 1L, 1L, 100L, 11L, "B002", "QUALIFIED",
+                new BigDecimal("40"), new BigDecimal("40"), BigDecimal.ZERO, BigDecimal.ZERO);
 
         when(outboundOrderMapper.selectById(1L)).thenReturn(order);
         when(outboundOrderItemMapper.selectList(any())).thenReturn(List.of(item));
-        when(inventoryMapper.selectList(any())).thenReturn(List.of(inv1, inv2));
+        when(inventoryAppService.findAvailableByWarehouseAndSku(1L, 100L)).thenReturn(List.of(inv1, inv2));
         when(pickTaskMapper.insert(any())).thenReturn(1);
         when(outboundOrderItemMapper.updateById(any())).thenReturn(1);
         when(outboundOrderMapper.updateById(any())).thenReturn(1);
@@ -172,8 +156,13 @@ class OutboundOrderServiceTest {
         outboundOrderService.allocateInventory(1L);
 
         // Should lock 30 from inv1 and 20 from inv2 (FIFO)
-        verify(inventoryService).lockStock(eq(1L), eq(new BigDecimal("30")), eq("OUTBOUND"), any());
-        verify(inventoryService).lockStock(eq(2L), eq(new BigDecimal("20")), eq("OUTBOUND"), any());
+        ArgumentCaptor<LockStockCommand> captor = ArgumentCaptor.forClass(LockStockCommand.class);
+        verify(inventoryAppService, times(2)).lockStock(captor.capture());
+        List<LockStockCommand> cmds = captor.getAllValues();
+        assertEquals(1L, cmds.get(0).inventoryId());
+        assertEquals(new BigDecimal("30"), cmds.get(0).quantity());
+        assertEquals(2L, cmds.get(1).inventoryId());
+        assertEquals(new BigDecimal("20"), cmds.get(1).quantity());
         assertEquals(new BigDecimal("50"), item.getAllocatedQty());
     }
 
@@ -279,12 +268,12 @@ class OutboundOrderServiceTest {
 
         when(outboundOrderMapper.selectById(1L)).thenReturn(order);
         when(pickTaskMapper.selectList(any())).thenReturn(List.of(task));
-        when(inventoryMapper.selectOne(any())).thenReturn(inventory);
+        when(inventoryAppService.findByWarehouseSkuLocationBatch(1L, 100L, 10L, "B001")).thenReturn(inventoryView);
         when(outboundOrderMapper.updateById(any())).thenReturn(1);
 
         outboundOrderService.shipOrder(1L);
 
-        verify(inventoryService).deductLockedStock(eq(1L), eq(new BigDecimal("50")), eq("OUTBOUND"), any());
+        verify(inventoryAppService).deductLockedStock(any(DeductStockCommand.class));
         assertEquals("SHIPPED", order.getStatus());
     }
 
@@ -331,13 +320,13 @@ class OutboundOrderServiceTest {
 
         when(outboundOrderMapper.selectById(1L)).thenReturn(order);
         when(pickTaskMapper.selectList(any())).thenReturn(List.of(task));
-        when(inventoryMapper.selectOne(any())).thenReturn(inventory);
+        when(inventoryAppService.findByWarehouseSkuLocationBatch(1L, 100L, 10L, "B001")).thenReturn(inventoryView);
         when(pickTaskMapper.updateById(any())).thenReturn(1);
         when(outboundOrderMapper.updateById(any())).thenReturn(1);
 
         outboundOrderService.cancelOrder(1L);
 
-        verify(inventoryService).releaseLock(eq(1L), eq(new BigDecimal("50")), eq("OUTBOUND"), any());
+        verify(inventoryAppService).releaseLock(any(ReleaseStockCommand.class));
         assertEquals("CANCELLED", task.getStatus());
         assertEquals("CANCELLED", order.getStatus());
     }

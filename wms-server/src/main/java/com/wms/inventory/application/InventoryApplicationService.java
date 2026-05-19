@@ -141,6 +141,19 @@ public class InventoryApplicationService {
     }
 
     @Transactional(readOnly = true)
+    public List<InventoryView> findByWarehouseAndLocation(Long warehouseId, Long locationId) {
+        return inventoryRepository.findByWarehouseAndLocation(warehouseId, locationId)
+            .stream().map(InventoryView::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InventoryView findByWarehouseSkuLocationBatch(Long warehouseId, Long skuId,
+                                                         Long locationId, String batchNo) {
+        return inventoryRepository.findByWarehouseSkuLocationBatch(warehouseId, skuId, locationId, batchNo)
+            .map(InventoryView::from).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
     public InventoryView findById(Long id) {
         Inventory inv = getInventoryOrThrow(id);
         return InventoryView.from(inv);

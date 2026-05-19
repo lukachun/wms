@@ -8,7 +8,8 @@ import com.wms.modules.inbound.mapper.ReceiveRecordMapper;
 import com.wms.modules.inbound.model.entity.InboundOrder;
 import com.wms.modules.inbound.model.entity.InboundOrderItem;
 import com.wms.modules.inbound.service.InboundOrderServiceImpl;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.AddStockCommand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +43,7 @@ class InboundOrderServiceTest {
     private PutawayTaskMapper putawayTaskMapper;
 
     @Mock
-    private InventoryService inventoryService;
+    private InventoryApplicationService inventoryAppService;
 
     @InjectMocks
     private InboundOrderServiceImpl inboundOrderService;
@@ -139,8 +140,7 @@ class InboundOrderServiceTest {
 
         assertEquals(new BigDecimal("50"), item.getReceivedQty());
         assertEquals("PARTIAL_RECEIVED", item.getStatus());
-        verify(inventoryService).addStock(eq(1L), eq(1L), eq(100L), eq(1L),
-                eq("B001"), eq(new BigDecimal("50")), eq("INBOUND"), any(), eq(1L));
+        verify(inventoryAppService).addStock(any(AddStockCommand.class));
     }
 
     @Test

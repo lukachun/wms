@@ -2,9 +2,8 @@ package com.wms.modules.outbound.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wms.shared.exception.BusinessException;
-import com.wms.modules.inventory.model.entity.Inventory;
-import com.wms.modules.inventory.mapper.InventoryMapper;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.*;
 import com.wms.modules.outbound.mapper.OutboundOrderItemMapper;
 import com.wms.modules.outbound.mapper.OutboundOrderMapper;
 import com.wms.modules.outbound.mapper.PickTaskMapper;
@@ -28,8 +27,7 @@ public class OutboundOrderServiceImpl implements OutboundOrderService {
     private final OutboundOrderMapper outboundOrderMapper;
     private final OutboundOrderItemMapper outboundOrderItemMapper;
     private final PickTaskMapper pickTaskMapper;
-    private final InventoryMapper inventoryMapper;
-    private final InventoryService inventoryService;
+    private final InventoryApplicationService inventoryAppService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -74,30 +72,25 @@ public class OutboundOrderServiceImpl implements OutboundOrderService {
             }
 
             // Query available inventory by warehouseId + skuId, FIFO order
-            LambdaQueryWrapper<Inventory> invQuery = new LambdaQueryWrapper<Inventory>()
-                    .eq(Inventory::getWarehouseId, order.getWarehouseId())
-                    .eq(Inventory::getSkuId, item.getSkuId())
-                    .gt(Inventory::getQtyAvailable, BigDecimal.ZERO)
-                    .orderByAsc(Inventory::getCreatedAt);
-
-            List<Inventory> inventories = inventoryMapper.selectList(invQuery);
+            List<InventoryView> inventories = inventoryAppService.findAvailableByWarehouseAndSku(
+                    order.getWarehouseId(), item.getSkuId());
 
             BigDecimal allocated = BigDecimal.ZERO;
-            for (Inventory inv : inventories) {
+            for (InventoryView inv : inventories) {
                 if (remainingQty.compareTo(BigDecimal.ZERO) <= 0) {
                     break;
                 }
 
-                BigDecimal lockQty = inv.getQtyAvailable().min(remainingQty);
-                inventoryService.lockStock(inv.getId(), lockQty, "OUTBOUND", order.getOrderNo());
+                BigDecimal lockQty = inv.qtyAvailable().min(remainingQty);
+                inventoryAppService.lockStock(new LockStockCommand(inv.id(), lockQty, "OUTBOUND", order.getOrderNo()));
 
                 // Create pick task
                 PickTask task = new PickTask();
                 task.setOrderId(orderId);
                 task.setOrderItemId(item.getId());
                 task.setSkuId(item.getSkuId());
-                task.setLocationId(inv.getLocationId());
-                task.setBatchNo(inv.getBatchNo());
+                task.setLocationId(inv.locationId());
+                task.setBatchNo(inv.batchNo());
                 task.setRequiredQty(lockQty);
                 task.setPickedQty(BigDecimal.ZERO);
                 task.setStatus("PENDING");
@@ -172,16 +165,11 @@ public class OutboundOrderServiceImpl implements OutboundOrderService {
 
         for (PickTask task : tasks) {
             // Find the inventory record for deduction
-            LambdaQueryWrapper<Inventory> invQuery = new LambdaQueryWrapper<Inventory>()
-                    .eq(Inventory::getWarehouseId, order.getWarehouseId())
-                    .eq(Inventory::getSkuId, task.getSkuId())
-                    .eq(Inventory::getLocationId, task.getLocationId());
-            if (task.getBatchNo() != null) {
-                invQuery.eq(Inventory::getBatchNo, task.getBatchNo());
-            }
-            Inventory inv = inventoryMapper.selectOne(invQuery);
+            InventoryView inv = inventoryAppService.findByWarehouseSkuLocationBatch(
+                    order.getWarehouseId(), task.getSkuId(), task.getLocationId(), task.getBatchNo());
             if (inv != null) {
-                inventoryService.deductLockedStock(inv.getId(), task.getPickedQty(), "OUTBOUND", order.getOrderNo());
+                inventoryAppService.deductLockedStock(new DeductStockCommand(
+                        inv.id(), task.getPickedQty(), "OUTBOUND", order.getOrderNo()));
             }
         }
 
@@ -209,16 +197,11 @@ public class OutboundOrderServiceImpl implements OutboundOrderService {
             );
 
             for (PickTask task : tasks) {
-                LambdaQueryWrapper<Inventory> invQuery = new LambdaQueryWrapper<Inventory>()
-                        .eq(Inventory::getWarehouseId, order.getWarehouseId())
-                        .eq(Inventory::getSkuId, task.getSkuId())
-                        .eq(Inventory::getLocationId, task.getLocationId());
-                if (task.getBatchNo() != null) {
-                    invQuery.eq(Inventory::getBatchNo, task.getBatchNo());
-                }
-                Inventory inv = inventoryMapper.selectOne(invQuery);
+                InventoryView inv = inventoryAppService.findByWarehouseSkuLocationBatch(
+                        order.getWarehouseId(), task.getSkuId(), task.getLocationId(), task.getBatchNo());
                 if (inv != null) {
-                    inventoryService.releaseLock(inv.getId(), task.getRequiredQty(), "OUTBOUND", order.getOrderNo());
+                    inventoryAppService.releaseLock(new ReleaseStockCommand(
+                            inv.id(), task.getRequiredQty(), "OUTBOUND", order.getOrderNo()));
                 }
 
                 task.setStatus("CANCELLED");

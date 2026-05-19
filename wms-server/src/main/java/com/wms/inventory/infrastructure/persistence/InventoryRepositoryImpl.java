@@ -60,6 +60,31 @@ public class InventoryRepositoryImpl implements InventoryRepository {
     }
 
     @Override
+    public List<Inventory> findByWarehouseAndLocation(Long warehouseId, Long locationId) {
+        List<InventoryPO> list = inventoryMapper.selectList(
+            new LambdaQueryWrapper<InventoryPO>()
+                .eq(InventoryPO::getWarehouseId, warehouseId)
+                .eq(InventoryPO::getLocationId, locationId));
+        return list.stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public Optional<Inventory> findByWarehouseSkuLocationBatch(Long warehouseId, Long skuId,
+                                                                Long locationId, String batchNo) {
+        LambdaQueryWrapper<InventoryPO> wrapper = new LambdaQueryWrapper<InventoryPO>()
+            .eq(InventoryPO::getWarehouseId, warehouseId)
+            .eq(InventoryPO::getSkuId, skuId)
+            .eq(InventoryPO::getLocationId, locationId);
+        if (batchNo != null) {
+            wrapper.eq(InventoryPO::getBatchNo, batchNo);
+        } else {
+            wrapper.isNull(InventoryPO::getBatchNo);
+        }
+        InventoryPO po = inventoryMapper.selectOne(wrapper);
+        return Optional.ofNullable(po).map(this::toDomain);
+    }
+
+    @Override
     public Inventory save(Inventory inventory) {
         InventoryPO po = toPO(inventory);
         if (po.getId() == null) {

@@ -17,6 +17,10 @@ public interface InventoryRepository {
 
     List<Inventory> findAvailableByWarehouseAndSku(Long warehouseId, Long skuId);
 
+    List<Inventory> findByWarehouseAndLocation(Long warehouseId, Long locationId);
+
+    Optional<Inventory> findByWarehouseSkuLocationBatch(Long warehouseId, Long skuId, Long locationId, String batchNo);
+
     Inventory save(Inventory inventory);
 
     void saveLock(InventoryLock lock);

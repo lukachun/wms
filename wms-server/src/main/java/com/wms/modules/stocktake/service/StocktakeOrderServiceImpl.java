@@ -2,9 +2,9 @@ package com.wms.modules.stocktake.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wms.shared.exception.BusinessException;
-import com.wms.modules.inventory.mapper.InventoryMapper;
-import com.wms.modules.inventory.model.entity.Inventory;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.AdjustStockCommand;
+import com.wms.inventory.application.dto.InventoryView;
 import com.wms.modules.stocktake.mapper.StocktakeOrderItemMapper;
 import com.wms.modules.stocktake.mapper.StocktakeOrderMapper;
 import com.wms.modules.stocktake.model.dto.CountItemDTO;
@@ -26,8 +26,7 @@ public class StocktakeOrderServiceImpl implements StocktakeOrderService {
 
     private final StocktakeOrderMapper stocktakeOrderMapper;
     private final StocktakeOrderItemMapper stocktakeOrderItemMapper;
-    private final InventoryMapper inventoryMapper;
-    private final InventoryService inventoryService;
+    private final InventoryApplicationService inventoryAppService;
 
     private static final String STATUS_CREATED = "CREATED";
     private static final String STATUS_COUNTED = "COUNTED";
@@ -50,18 +49,16 @@ public class StocktakeOrderServiceImpl implements StocktakeOrderService {
 
         // For each location, query current inventory and create stocktake items
         for (Long locationId : locationIds) {
-            LambdaQueryWrapper<Inventory> wrapper = new LambdaQueryWrapper<>();
-            wrapper.eq(Inventory::getWarehouseId, order.getWarehouseId())
-                    .eq(Inventory::getLocationId, locationId);
-            List<Inventory> inventories = inventoryMapper.selectList(wrapper);
+            List<InventoryView> inventories = inventoryAppService.findByWarehouseAndLocation(
+                    order.getWarehouseId(), locationId);
 
-            for (Inventory inv : inventories) {
+            for (InventoryView inv : inventories) {
                 StocktakeOrderItem item = new StocktakeOrderItem();
                 item.setOrderId(order.getId());
                 item.setLocationId(locationId);
-                item.setSkuId(inv.getSkuId());
-                item.setBatchNo(inv.getBatchNo());
-                item.setSystemQty(inv.getQtyOnHand());
+                item.setSkuId(inv.skuId());
+                item.setBatchNo(inv.batchNo());
+                item.setSystemQty(inv.qtyOnHand());
                 item.setStatus(STATUS_CREATED);
                 item.setCreatedAt(LocalDateTime.now());
                 item.setUpdatedAt(LocalDateTime.now());
@@ -140,19 +137,12 @@ public class StocktakeOrderServiceImpl implements StocktakeOrderService {
         for (StocktakeOrderItem item : items) {
             if (item.getDiffQty() != null && item.getDiffQty().compareTo(BigDecimal.ZERO) != 0) {
                 // Find the inventory record for this item
-                LambdaQueryWrapper<Inventory> invWrapper = new LambdaQueryWrapper<>();
-                invWrapper.eq(Inventory::getWarehouseId, order.getWarehouseId())
-                        .eq(Inventory::getLocationId, item.getLocationId())
-                        .eq(Inventory::getSkuId, item.getSkuId());
-                if (item.getBatchNo() != null) {
-                    invWrapper.eq(Inventory::getBatchNo, item.getBatchNo());
-                } else {
-                    invWrapper.isNull(Inventory::getBatchNo);
-                }
-                Inventory inventory = inventoryMapper.selectOne(invWrapper);
+                InventoryView inventory = inventoryAppService.findByWarehouseSkuLocationBatch(
+                        order.getWarehouseId(), item.getSkuId(), item.getLocationId(), item.getBatchNo());
 
                 if (inventory != null) {
-                    inventoryService.adjustStock(inventory.getId(), item.getDiffQty(), order.getOrderNo(), operatorId);
+                    inventoryAppService.adjustStock(new AdjustStockCommand(
+                            inventory.id(), item.getDiffQty(), order.getOrderNo(), operatorId));
                 }
             }
         }

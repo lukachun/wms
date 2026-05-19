@@ -12,7 +12,8 @@ import com.wms.modules.inbound.model.entity.InboundOrderItem;
 import com.wms.modules.inbound.model.entity.PutawayTask;
 import com.wms.modules.inbound.model.entity.ReceiveRecord;
 import com.wms.modules.inbound.model.vo.InboundOrderDetailVO;
-import com.wms.modules.inventory.service.InventoryService;
+import com.wms.inventory.application.InventoryApplicationService;
+import com.wms.inventory.application.dto.AddStockCommand;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,7 @@ public class InboundOrderServiceImpl implements InboundOrderService {
     private final InboundOrderItemMapper inboundOrderItemMapper;
     private final ReceiveRecordMapper receiveRecordMapper;
     private final PutawayTaskMapper putawayTaskMapper;
-    private final InventoryService inventoryService;
+    private final InventoryApplicationService inventoryAppService;
 
     @Override
     @Transactional
@@ -101,11 +102,11 @@ public class InboundOrderServiceImpl implements InboundOrderService {
         item.setReceivedQty(item.getReceivedQty().add(qty));
         item.setUpdatedAt(LocalDateTime.now());
 
-        // Call InventoryService.addStock
+        // Call InventoryApplicationService.addStock
         // Use first warehouse location as default staging location for receipt
         // In production, this would be assigned during putaway planning
         Long defaultLocationId = 1L;
-        inventoryService.addStock(
+        inventoryAppService.addStock(new AddStockCommand(
                 order.getWarehouseId(),
                 order.getOwnerId(),
                 item.getSkuId(),
@@ -115,7 +116,7 @@ public class InboundOrderServiceImpl implements InboundOrderService {
                 "INBOUND",
                 order.getOrderNo(),
                 operatorId
-        );
+        ));
 
         // Create PutawayTask
         PutawayTask putawayTask = new PutawayTask();
