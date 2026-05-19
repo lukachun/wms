@@ -1,4 +1,4 @@
-package com.wms.modules.inbound.model.entity;
+package com.wms.inbound.infrastructure.persistence.po;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 
 @Data
 @TableName("receive_record")
-public class ReceiveRecord {
+public class ReceiveRecordPO {
     @TableId(type = IdType.AUTO)
     private Long id;
     private Long orderId;

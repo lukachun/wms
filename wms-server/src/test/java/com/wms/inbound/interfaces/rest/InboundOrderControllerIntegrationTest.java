@@ -1,4 +1,4 @@
-package com.wms.modules.inbound;
+package com.wms.inbound.interfaces.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class InboundOrderControllerTest {
+class InboundOrderControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -52,14 +52,15 @@ class InboundOrderControllerTest {
                     "bizType", "PURCHASE",
                     "warehouseId", 1,
                     "supplierId", 1,
-                    "remark", "Persist test inbound",
+                    "remark", "DDD persist test",
                     "items", List.of(
-                        Map.of("skuId", 1, "expectedQty", 100, "batchNo", "B-PERSIST")
+                        Map.of("skuId", 1, "expectedQty", 100, "batchNo", "B-DDD")
                     )
                 ))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(200));
 
+        // Verify persisted via list
         MvcResult listResult = mockMvc.perform(get("/api/inbound-orders")
                 .header("Authorization", "Bearer " + token)
                 .param("status", "NEW"))
@@ -76,6 +77,7 @@ class InboundOrderControllerTest {
         Assertions.assertEquals("NEW", order.get("status").asText());
         Assertions.assertEquals("PURCHASE", order.get("bizType").asText());
 
+        // Verify detail endpoint
         long orderId = order.get("id").asLong();
         MvcResult detailResult = mockMvc.perform(get("/api/inbound-orders/" + orderId)
                 .header("Authorization", "Bearer " + token))
@@ -108,6 +110,51 @@ class InboundOrderControllerTest {
     @Test
     void create_order_without_auth() throws Exception {
         mockMvc.perform(post("/api/inbound-orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void list_putaway_tasks() throws Exception {
+        mockMvc.perform(get("/api/putaway-tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("page", "1")
+                .param("size", "10"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+    }
+
+    @Test
+    void list_putaway_tasks_with_status_filter() throws Exception {
+        mockMvc.perform(get("/api/putaway-tasks")
+                .header("Authorization", "Bearer " + token)
+                .param("status", "PENDING"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(200));
+    }
+
+    @Test
+    void confirm_nonexistent_putaway_task_returns_error() throws Exception {
+        Map<String, Object> request = Map.of(
+            "toLocationId", 2,
+            "operatorId", 1
+        );
+
+        mockMvc.perform(post("/api/putaway-tasks/9999/confirm")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value(404));
+    }
+
+    @Test
+    void putaway_endpoints_require_auth() throws Exception {
+        mockMvc.perform(get("/api/putaway-tasks"))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/putaway-tasks")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isForbidden());
