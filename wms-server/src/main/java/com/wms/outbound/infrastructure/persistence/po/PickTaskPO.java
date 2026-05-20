@@ -1,35 +1,25 @@
-package com.wms.modules.outbound.model.entity;
+package com.wms.outbound.infrastructure.persistence.po;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
-@TableName("outbound_order_item")
-public class OutboundOrderItem {
-
+@TableName("pick_task")
+public class PickTaskPO {
     @TableId(type = IdType.AUTO)
     private Long id;
-
     private Long orderId;
-
+    private Long orderItemId;
     private Long skuId;
-
-    private BigDecimal requiredQty;
-
-    private BigDecimal allocatedQty;
-
-    private BigDecimal pickedQty;
-
+    private Long locationId;
     private String batchNo;
-
+    private BigDecimal requiredQty;
+    private BigDecimal pickedQty;
     private String status;
-
-    @TableField(fill = FieldFill.INSERT)
+    private Long operatorId;
+    private LocalDateTime completedAt;
     private LocalDateTime createdAt;
-
-    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 }

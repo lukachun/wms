@@ -15,6 +15,11 @@ public class GlobalExceptionHandler {
         return R.fail(ex.getCode(), ex.getMessage());
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public R<Void> handleIllegalState(IllegalStateException ex) {
+        return R.fail(400, ex.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public R<Void> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldError() != null
