@@ -50,15 +50,15 @@ class EndToEndFlowTest {
 
     @BeforeAll
     void seedMasterData() {
-        jdbcTemplate.execute("INSERT INTO warehouse (id, warehouse_code, warehouse_name, status) VALUES (1, 'WH01', 'Main Warehouse', 1)");
-        jdbcTemplate.execute("INSERT INTO warehouse_zone (id, warehouse_id, zone_code, zone_name, status) VALUES (1, 1, 'Z01', 'Zone A', 1)");
-        jdbcTemplate.execute("INSERT INTO warehouse_location (id, warehouse_id, zone_id, location_code, status) VALUES (1, 1, 1, 'A-01-01', 1)");
-        jdbcTemplate.execute("INSERT INTO warehouse_location (id, warehouse_id, zone_id, location_code, status) VALUES (2, 1, 1, 'A-01-02', 1)");
-        jdbcTemplate.execute("INSERT INTO owner (id, owner_code, owner_name, status) VALUES (1, 'OWN01', 'Owner One', 1)");
-        jdbcTemplate.execute("INSERT INTO supplier (id, supplier_code, supplier_name, status) VALUES (1, 'SUP01', 'Supplier One', 1)");
-        jdbcTemplate.execute("INSERT INTO customer (id, customer_code, customer_name, status) VALUES (1, 'CUS01', 'Customer One', 1)");
-        jdbcTemplate.execute("INSERT INTO sku (id, sku_code, sku_name, unit, status) VALUES (1, 'SKU001', 'Widget A', 'PCS', 1)");
-        jdbcTemplate.execute("INSERT INTO sku (id, sku_code, sku_name, unit, status) VALUES (2, 'SKU002', 'Widget B', 'PCS', 1)");
+        jdbcTemplate.execute("MERGE INTO warehouse (id, warehouse_code, warehouse_name, status) KEY(id) VALUES (1, 'WH01', 'Main Warehouse', 1)");
+        jdbcTemplate.execute("MERGE INTO warehouse_zone (id, warehouse_id, zone_code, zone_name, status) KEY(id) VALUES (1, 1, 'Z01', 'Zone A', 1)");
+        jdbcTemplate.execute("MERGE INTO warehouse_location (id, warehouse_id, zone_id, location_code, status) KEY(id) VALUES (1, 1, 1, 'A-01-01', 1)");
+        jdbcTemplate.execute("MERGE INTO warehouse_location (id, warehouse_id, zone_id, location_code, status) KEY(id) VALUES (2, 1, 1, 'A-01-02', 1)");
+        jdbcTemplate.execute("MERGE INTO owner (id, owner_code, owner_name, status) KEY(id) VALUES (1, 'OWN01', 'Owner One', 1)");
+        jdbcTemplate.execute("MERGE INTO supplier (id, supplier_code, supplier_name, status) KEY(id) VALUES (1, 'SUP01', 'Supplier One', 1)");
+        jdbcTemplate.execute("MERGE INTO customer (id, customer_code, customer_name, status) KEY(id) VALUES (1, 'CUS01', 'Customer One', 1)");
+        jdbcTemplate.execute("MERGE INTO sku (id, sku_code, sku_name, unit, status) KEY(id) VALUES (1, 'SKU001', 'Widget A', 'PCS', 1)");
+        jdbcTemplate.execute("MERGE INTO sku (id, sku_code, sku_name, unit, status) KEY(id) VALUES (2, 'SKU002', 'Widget B', 'PCS', 1)");
     }
 
     @BeforeEach
