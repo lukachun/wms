@@ -1,4 +1,4 @@
-package com.wms.modules.stocktake;
+package com.wms.stocktake;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

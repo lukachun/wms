@@ -1,4 +1,4 @@
-package com.wms.modules.stocktake.model.entity;
+package com.wms.stocktake.infrastructure.persistence.po;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Data
 @TableName("stocktake_order")
-public class StocktakeOrder {
+public class StocktakeOrderPO {
     @TableId(type = IdType.AUTO)
     private Long id;
     private String orderNo;
