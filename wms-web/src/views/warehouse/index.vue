@@ -13,7 +13,7 @@
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
-      <el-button type="primary" @click="handleAdd">新增仓库</el-button>
+      <el-button type="primary" @click="handleAdd()">新增仓库</el-button>
     </div>
 
     <el-table :data="tableData" v-loading="loading" border stripe>
@@ -51,12 +51,7 @@
       @current-change="fetchData"
     />
 
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="600px"
-      destroy-on-close
-    >
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" destroy-on-close>
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
         <el-form-item label="仓库编码" prop="warehouseCode">
           <el-input v-model="formData.warehouseCode" placeholder="请输入仓库编码" :disabled="isEdit" />
@@ -93,10 +88,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import type { FormRules } from 'element-plus'
 import { warehouseApi } from '@/api/master'
+import { useCrudPage } from '@/composables/useCrudPage'
 
 const warehouseTypeMap: Record<string, string> = {
   NORMAL: '普通仓',
@@ -104,29 +98,14 @@ const warehouseTypeMap: Record<string, string> = {
   BONDED: '保税仓'
 }
 
-const loading = ref(false)
-const tableData = ref<any[]>([])
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const formRef = ref<FormInstance>()
-
-const queryParams = reactive({
-  page: 1,
-  size: 10,
-  warehouseCode: '',
-  warehouseName: ''
-})
-
-const formData = reactive({
-  id: undefined as number | undefined,
-  warehouseCode: '',
-  warehouseName: '',
-  warehouseType: '',
-  address: '',
-  contact: '',
-  phone: '',
-  remark: ''
+const {
+  loading, tableData, total, queryParams, fetchData, handleSearch, handleReset,
+  dialogVisible, isEdit, dialogTitle, formRef, formData, handleAdd, handleEdit, handleDelete, handleSubmit
+} = useCrudPage({
+  api: warehouseApi,
+  defaultQueryParams: { warehouseCode: '', warehouseName: '' },
+  defaultFormData: { id: undefined, warehouseCode: '', warehouseName: '', warehouseType: '', address: '', contact: '', phone: '', remark: '' },
+  entityName: '仓库'
 })
 
 const formRules: FormRules = {
@@ -134,80 +113,6 @@ const formRules: FormRules = {
   warehouseName: [{ required: true, message: '请输入仓库名称', trigger: 'blur' }],
   warehouseType: [{ required: true, message: '请选择仓库类型', trigger: 'change' }]
 }
-
-const dialogTitle = ref('')
-
-const fetchData = async () => {
-  loading.value = true
-  try {
-    const res = await warehouseApi.list(queryParams)
-    tableData.value = res.data.records
-    total.value = res.data.total
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleSearch = () => {
-  queryParams.page = 1
-  fetchData()
-}
-
-const handleReset = () => {
-  queryParams.warehouseCode = ''
-  queryParams.warehouseName = ''
-  handleSearch()
-}
-
-const handleAdd = () => {
-  isEdit.value = false
-  dialogTitle.value = '新增仓库'
-  Object.assign(formData, {
-    id: undefined,
-    warehouseCode: '',
-    warehouseName: '',
-    warehouseType: '',
-    address: '',
-    contact: '',
-    phone: '',
-    remark: ''
-  })
-  dialogVisible.value = true
-}
-
-const handleEdit = (row: any) => {
-  isEdit.value = true
-  dialogTitle.value = '编辑仓库'
-  Object.assign(formData, row)
-  dialogVisible.value = true
-}
-
-const handleDelete = (row: any) => {
-  ElMessageBox.confirm('确认删除该仓库吗？', '提示', { type: 'warning' })
-    .then(async () => {
-      await warehouseApi.delete(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    })
-    .catch(() => {})
-}
-
-const handleSubmit = async () => {
-  await formRef.value?.validate()
-  if (isEdit.value) {
-    await warehouseApi.update(formData.id!, formData)
-    ElMessage.success('编辑成功')
-  } else {
-    await warehouseApi.create(formData)
-    ElMessage.success('新增成功')
-  }
-  dialogVisible.value = false
-  fetchData()
-}
-
-onMounted(() => {
-  fetchData()
-})
 </script>
 
 <style scoped>

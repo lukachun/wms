@@ -6,7 +6,7 @@
           <el-input v-model="queryParams.orderNo" placeholder="请输入入库单号" clearable />
         </el-form-item>
         <el-form-item label="状态">
-          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable>
+          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 180px">
             <el-option label="新建" value="NEW" />
             <el-option label="部分收货" value="PARTIAL_RECEIVED" />
             <el-option label="已收货" value="RECEIVED" />
@@ -25,7 +25,16 @@
     <el-table :data="tableData" v-loading="loading" border stripe @row-click="handleRowClick">
       <el-table-column prop="orderNo" label="入库单号" width="180" />
       <el-table-column prop="bizType" label="业务类型" width="120" />
-      <el-table-column prop="warehouseId" label="仓库" width="150" />
+      <el-table-column label="仓库编码" width="140">
+        <template #default="{ row }">
+          {{ lookupStore.getWarehouseCode(row.warehouseId) }}
+        </template>
+      </el-table-column>
+      <el-table-column prop="warehouseId" label="仓库" width="180">
+        <template #default="{ row }">
+          {{ lookupStore.getWarehouseName(row.warehouseId) }}
+        </template>
+      </el-table-column>
       <el-table-column prop="status" label="状态" width="120">
         <template #default="{ row }">
           <el-tag :type="statusTagType(row.status)">
@@ -67,7 +76,7 @@
             <el-form-item label="仓库" prop="warehouseId">
               <el-select v-model="formData.warehouseId" placeholder="请选择仓库" filterable>
                 <el-option
-                  v-for="item in warehouseOptions"
+                  v-for="item in lookupStore.warehouses"
                   :key="item.id"
                   :label="item.warehouseName"
                   :value="item.id"
@@ -81,7 +90,7 @@
             <el-form-item label="供应商" prop="supplierId">
               <el-select v-model="formData.supplierId" placeholder="请选择供应商" filterable>
                 <el-option
-                  v-for="item in supplierOptions"
+                  v-for="item in lookupStore.suppliers"
                   :key="item.id"
                   :label="item.supplierName"
                   :value="item.id"
@@ -103,7 +112,7 @@
             <template #default="{ row }">
               <el-select v-model="row.skuId" placeholder="请选择SKU" filterable size="small">
                 <el-option
-                  v-for="item in skuOptions"
+                  v-for="item in lookupStore.skus"
                   :key="item.id"
                   :label="`${item.skuCode} - ${item.skuName}`"
                   :value="item.id"
@@ -142,9 +151,11 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { listOrders, createOrder } from '@/api/inbound'
-import { warehouseApi, supplierApi, skuApi } from '@/api/master'
+import { useLookupStore } from '@/stores/lookup'
+import { usePaginatedList } from '@/composables/usePaginatedList'
 
 const router = useRouter()
+const lookupStore = useLookupStore()
 
 const statusMap: Record<string, string> = {
   NEW: '新建',
@@ -165,21 +176,13 @@ const statusTagType = (status: string) => {
   return map[status] || 'info'
 }
 
-const loading = ref(false)
-const tableData = ref<any[]>([])
-const total = ref(0)
+const { loading, tableData, total, queryParams, fetchData, handleSearch, handleReset } = usePaginatedList({
+  fetchFn: listOrders,
+  defaultParams: { orderNo: '', status: '' }
+})
+
 const dialogVisible = ref(false)
 const formRef = ref<FormInstance>()
-const warehouseOptions = ref<any[]>([])
-const supplierOptions = ref<any[]>([])
-const skuOptions = ref<any[]>([])
-
-const queryParams = reactive({
-  page: 1,
-  size: 10,
-  orderNo: '',
-  status: ''
-})
 
 const formData = reactive({
   bizType: '',
@@ -192,39 +195,6 @@ const formData = reactive({
 const formRules: FormRules = {
   bizType: [{ required: true, message: '请选择业务类型', trigger: 'change' }],
   warehouseId: [{ required: true, message: '请选择仓库', trigger: 'change' }]
-}
-
-const fetchData = async () => {
-  loading.value = true
-  try {
-    const res = await listOrders(queryParams)
-    tableData.value = res.data.records
-    total.value = res.data.total
-  } finally {
-    loading.value = false
-  }
-}
-
-const fetchOptions = async () => {
-  const [whRes, supRes, skuRes] = await Promise.all([
-    warehouseApi.list({ page: 1, size: 1000 }),
-    supplierApi.list({ page: 1, size: 1000 }),
-    skuApi.list({ page: 1, size: 1000 })
-  ])
-  warehouseOptions.value = whRes.data.records
-  supplierOptions.value = supRes.data.records
-  skuOptions.value = skuRes.data.records
-}
-
-const handleSearch = () => {
-  queryParams.page = 1
-  fetchData()
-}
-
-const handleReset = () => {
-  queryParams.orderNo = ''
-  queryParams.status = ''
-  handleSearch()
 }
 
 const handleAdd = () => {
@@ -268,7 +238,9 @@ const handleView = (row: any) => {
 
 onMounted(() => {
   fetchData()
-  fetchOptions()
+  lookupStore.loadWarehouses()
+  lookupStore.loadSuppliers()
+  lookupStore.loadSkus()
 })
 </script>
 

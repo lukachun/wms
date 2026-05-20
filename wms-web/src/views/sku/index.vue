@@ -13,7 +13,7 @@
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
-      <el-button type="primary" @click="handleAdd">新增SKU</el-button>
+      <el-button type="primary" @click="handleAdd()">新增SKU</el-button>
     </div>
 
     <el-table :data="tableData" v-loading="loading" border stripe>
@@ -145,10 +145,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import type { FormRules } from 'element-plus'
 import { skuApi } from '@/api/master'
+import { useCrudPage } from '@/composables/useCrudPage'
 
 const batchRuleMap: Record<string, string> = {
   NONE: '无',
@@ -161,33 +160,17 @@ const serialRuleMap: Record<string, string> = {
   REQUIRED: '必填'
 }
 
-const loading = ref(false)
-const tableData = ref<any[]>([])
-const total = ref(0)
-const dialogVisible = ref(false)
-const isEdit = ref(false)
-const formRef = ref<FormInstance>()
-
-const queryParams = reactive({
-  page: 1,
-  size: 10,
-  skuCode: '',
-  skuName: ''
-})
-
-const formData = reactive({
-  id: undefined as number | undefined,
-  skuCode: '',
-  skuName: '',
-  category: '',
-  spec: '',
-  unit: '',
-  weight: 0,
-  volume: 0,
-  shelfLifeDays: 0,
-  batchRule: 'NONE',
-  serialRule: 'NONE',
-  barcode: ''
+const {
+  loading, tableData, total, queryParams, fetchData, handleSearch, handleReset,
+  dialogVisible, isEdit, dialogTitle, formRef, formData, handleAdd, handleEdit, handleDelete, handleSubmit
+} = useCrudPage({
+  api: skuApi,
+  defaultQueryParams: { skuCode: '', skuName: '' },
+  defaultFormData: {
+    id: undefined, skuCode: '', skuName: '', category: '', spec: '', unit: '',
+    weight: 0, volume: 0, shelfLifeDays: 0, batchRule: 'NONE', serialRule: 'NONE', barcode: ''
+  },
+  entityName: 'SKU'
 })
 
 const formRules: FormRules = {
@@ -195,84 +178,6 @@ const formRules: FormRules = {
   skuName: [{ required: true, message: '请输入SKU名称', trigger: 'blur' }],
   unit: [{ required: true, message: '请输入单位', trigger: 'blur' }]
 }
-
-const dialogTitle = ref('')
-
-const fetchData = async () => {
-  loading.value = true
-  try {
-    const res = await skuApi.list(queryParams)
-    tableData.value = res.data.records
-    total.value = res.data.total
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleSearch = () => {
-  queryParams.page = 1
-  fetchData()
-}
-
-const handleReset = () => {
-  queryParams.skuCode = ''
-  queryParams.skuName = ''
-  handleSearch()
-}
-
-const handleAdd = () => {
-  isEdit.value = false
-  dialogTitle.value = '新增SKU'
-  Object.assign(formData, {
-    id: undefined,
-    skuCode: '',
-    skuName: '',
-    category: '',
-    spec: '',
-    unit: '',
-    weight: 0,
-    volume: 0,
-    shelfLifeDays: 0,
-    batchRule: 'NONE',
-    serialRule: 'NONE',
-    barcode: ''
-  })
-  dialogVisible.value = true
-}
-
-const handleEdit = (row: any) => {
-  isEdit.value = true
-  dialogTitle.value = '编辑SKU'
-  Object.assign(formData, row)
-  dialogVisible.value = true
-}
-
-const handleDelete = (row: any) => {
-  ElMessageBox.confirm('确认删除该SKU吗？', '提示', { type: 'warning' })
-    .then(async () => {
-      await skuApi.delete(row.id)
-      ElMessage.success('删除成功')
-      fetchData()
-    })
-    .catch(() => {})
-}
-
-const handleSubmit = async () => {
-  await formRef.value?.validate()
-  if (isEdit.value) {
-    await skuApi.update(formData.id!, formData)
-    ElMessage.success('编辑成功')
-  } else {
-    await skuApi.create(formData)
-    ElMessage.success('新增成功')
-  }
-  dialogVisible.value = false
-  fetchData()
-}
-
-onMounted(() => {
-  fetchData()
-})
 </script>
 
 <style scoped>
